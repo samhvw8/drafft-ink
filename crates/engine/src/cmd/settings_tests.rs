@@ -82,7 +82,8 @@ fn every_key_default_passes_its_own_check_and_the_table_matches_the_catalog() {
     for k in [
         "view.grid_style", "view.minimap", "snap.grid", "snap.smart_guides", "snap.angle", "snap.angle_step", "export.scale",
         "export.padding", "export.background", "export.dark", "export.embed_scene", "doc.default_background",
-        "input.nudge_step", "input.box_select", "style.defaults", "arrow.binding", "arrow.midpoint_snap",
+        "input.nudge_step", "input.box_select", "input.zoom_speed", "input.wheel_zooms", "input.invert_zoom",
+        "style.defaults", "arrow.binding", "arrow.midpoint_snap",
         "arrow.type", "arrow.start_head", "arrow.end_head",
         "frame.clip", "frame.show_names", "frame.outline", "history.depth", "autosave.enabled",
         "autosave.interval_s", "clipboard.excalidraw_compat", "collab.server_url", "collab.user_name",
@@ -91,7 +92,7 @@ fn every_key_default_passes_its_own_check_and_the_table_matches_the_catalog() {
     ] {
         assert!(names.contains(&k), "`{k}` is missing from the table");
     }
-    assert_eq!(names.len(), 36);
+    assert_eq!(names.len(), 39);
 }
 
 #[test]

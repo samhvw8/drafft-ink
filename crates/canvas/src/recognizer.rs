@@ -191,6 +191,11 @@ impl Recognizer {
         self.cfg = cfg;
     }
 
+    /// Mutable access to the thresholds so hosts can sync live settings.
+    pub fn config_mut(&mut self) -> &mut InputConfig {
+        &mut self.cfg
+    }
+
     /// What a primary drag means from the next press on.
     pub fn set_mode(&mut self, mode: PointerMode) {
         self.mode = mode;
@@ -623,7 +628,8 @@ impl Recognizer {
         let mut d = w.delta * unit;
         if w.modifiers.command() != self.cfg.wheel_zooms {
             // One notch is 100 pixels of delta; a trackpad pinch sends small deltas and gets a smooth zoom.
-            let factor = self.cfg.wheel_zoom_step.powf(-d.y / 100.0).clamp(0.25, 4.0);
+            let dy = if self.cfg.invert_zoom { -d.y } else { d.y };
+            let factor = self.cfg.wheel_zoom_step.powf(-dy / 100.0).clamp(0.25, 4.0);
             if factor.is_finite() && (factor - 1.0).abs() > 1e-12 {
                 out.push(Intent::Zoom { at: w.pos, factor, source: ViewSource::Wheel });
             }

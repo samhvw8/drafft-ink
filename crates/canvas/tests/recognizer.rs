@@ -630,6 +630,17 @@ fn wheel_pans_and_ctrl_wheel_zooms() {
     out.clear();
     r.handle(&wheel(0.0, 100.0, WheelUnit::Pixel, ctrl), &fake, &mut out);
     assert!(matches!(out[0], Intent::Pan { .. }));
+    out.clear();
+
+    // Higher wheel_zoom_step scales pinch/wheel zoom proportionally, and invert_zoom flips direction.
+    let mut r = Recognizer::new(InputConfig {
+        wheel_zoom_step: 1.1_f64.powf(3.0),
+        invert_zoom: true,
+        ..InputConfig::default()
+    });
+    r.handle(&wheel(0.0, -100.0, WheelUnit::Pixel, ctrl), &fake, &mut out);
+    let Intent::Zoom { factor, .. } = &out[0] else { panic!("{out:?}") };
+    assert!((factor - 1.0 / 1.1_f64.powf(3.0)).abs() < 1e-12);
 }
 
 #[test]

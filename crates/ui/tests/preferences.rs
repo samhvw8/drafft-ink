@@ -176,6 +176,16 @@ fn input_arrow_and_frame_keys() {
         json!({ "key": "input.box_select", "value": "contain" }),
     );
     assert_eq!(setting(&h, "input.box_select"), json!("contain"));
+    press(&mut h, "Zoom speed: 5x", "settings.set", json!({ "key": "input.zoom_speed", "value": 5.0 }));
+    assert_eq!(setting(&h, "input.zoom_speed").as_f64(), Some(5.0));
+    for (key, label) in [
+        ("input.wheel_zooms", "Scroll zooms (Figma)"),
+        ("input.invert_zoom", "Invert zoom"),
+    ] {
+        let was = setting(&h, key);
+        press(&mut h, label, "settings.toggle", json!({ "key": key }));
+        assert_ne!(setting(&h, key), was, "{key}");
+    }
     for (key, label) in [
         ("arrow.binding", "Arrows bind to shapes"),
         ("arrow.midpoint_snap", "Snap to side midpoints"),

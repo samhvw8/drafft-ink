@@ -183,12 +183,12 @@ fn a_middle_button_drag_pans_whatever_the_tool() {
 #[test]
 fn exception_E11_zoom_ends_with_view_set() {
     let mut rig = Rig::new();
-    // One ctrl-wheel notch zooms by 1.1 about the pointer.
+    // One ctrl-wheel notch zooms by 1.1^3 (~1.331) at default input.zoom_speed=3 about the pointer.
     let before = rig.s.view().screen_to_world(Point::new(200.0, 100.0));
     let out = wheel(&mut rig, 200.0, 100.0, -100.0, true);
     assert_eq!(out.redraw, Some(Redraw::Camera));
     let cam = rig.i.camera();
-    assert!((cam.zoom - 1.1).abs() < 1e-9);
+    assert!((cam.zoom - 1.1_f64.powf(3.0)).abs() < 1e-9);
     // The point under the cursor stays fixed.
     let after = rig.i.camera();
     let world_under =
@@ -207,6 +207,23 @@ fn exception_E11_zoom_ends_with_view_set() {
     assert!((rig.s.view().zoom - rig.i.camera().zoom).abs() < 1e-9);
     assert!(rig.ring_ids().is_empty());
     assert_eq!(rig.undo_depth(), 0);
+}
+
+#[test]
+fn zoom_speed_wheel_zooms_and_invert_settings_drive_recognizer() {
+    let mut rig = Rig::new();
+    // Baseline 1x speed (old 1.1 step).
+    rig.run("settings.set", json!({ "key": "input.zoom_speed", "value": 1.0 }));
+    wheel(&mut rig, 400.0, 300.0, -100.0, true);
+    assert!((rig.i.camera().zoom - 1.1).abs() < 1e-9);
+
+    // Faster 6x speed + plain scroll zooms (Figma style) + inverted zoom.
+    rig.run("view.set", json!({ "zoom": 1.0 }));
+    rig.run("settings.set", json!({ "key": "input.zoom_speed", "value": 6.0 }));
+    rig.run("settings.set", json!({ "key": "input.wheel_zooms", "value": true }));
+    rig.run("settings.set", json!({ "key": "input.invert_zoom", "value": true }));
+    wheel(&mut rig, 400.0, 300.0, -100.0, false);
+    assert!((rig.i.camera().zoom - 1.0 / 1.1_f64.powf(6.0)).abs() < 1e-9);
 }
 
 #[test]

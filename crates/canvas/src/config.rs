@@ -51,6 +51,8 @@ pub struct InputConfig {
     pub wheel_zooms: bool,
     /// Zoom factor of one wheel notch (100 pixels of delta). The old app used 1.1.
     pub wheel_zoom_step: f64,
+    /// Reverse the zoom direction for wheel and trackpad pinch events.
+    pub invert_zoom: bool,
     /// A pinch changes the zoom only when the finger distance ratio differs from 1 by more than this.
     pub pinch_epsilon: f64,
     /// Fingers closer than this are not used for pinch maths.
@@ -72,6 +74,7 @@ impl Default for InputConfig {
             middle_button_pans: true,
             wheel_zooms: false,
             wheel_zoom_step: 1.1,
+            invert_zoom: false,
             pinch_epsilon: 0.001,
             pinch_min_distance_px: 4.0,
             wheel_line_px: 33.0,

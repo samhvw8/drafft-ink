@@ -635,6 +635,22 @@ fn the_attach_button_shows_the_setting_and_flips_it() {
 }
 
 #[test]
+fn the_bottom_bar_zoom_popover_sets_speed_and_toggles() {
+    let mut h = harness(Fixture::new());
+    h.run();
+    assert!(!h.state().state.zoom_popover_open);
+    h.get_by_label("Zoom & trackpad speed").click();
+    h.run();
+    assert!(h.state().state.zoom_popover_open);
+    click_and_run(&mut h, "Zoom speed: 5x");
+    assert_eq!(h.state().model.setting_f64("input.zoom_speed"), Some(5.0));
+    click_and_run(&mut h, "Scroll zooms (Figma)");
+    assert!(h.state().model.setting_bool("input.wheel_zooms"));
+    click_and_run(&mut h, "Invert zoom");
+    assert!(h.state().model.setting_bool("input.invert_zoom"));
+}
+
+#[test]
 fn the_tab_bar_adds_switches_and_closes_tabs() {
     let mut h = harness(Fixture::new());
     h.run();

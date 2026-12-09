@@ -329,6 +329,11 @@ impl Interaction {
         self.view.begin(&mut self.world, s);
         self.sync_editors(s);
         self.world.sync(s);
+        let zoom_speed = s.settings.f64_or("input.zoom_speed", 3.0).clamp(0.25, 10.0);
+        let cfg = self.recognizer.config_mut();
+        cfg.wheel_zoom_step = 1.1_f64.powf(zoom_speed);
+        cfg.wheel_zooms = s.settings.bool_or("input.wheel_zooms", false);
+        cfg.invert_zoom = s.settings.bool_or("input.invert_zoom", false);
         let active = s.tool.active;
         if active != self.last_tool {
             self.last_tool = active;

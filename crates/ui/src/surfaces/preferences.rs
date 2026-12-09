@@ -24,6 +24,7 @@ const EXPORT_PADDINGS: [f64; 4] = [0.0, 10.0, 20.0, 50.0];
 const AUTOSAVE_SECONDS: [u64; 5] = [1, 5, 10, 30, 60];
 const HISTORY_DEPTHS: [u64; 5] = [50, 100, 200, 500, 1000];
 const NUDGE_STEPS: [f64; 4] = [1.0, 5.0, 10.0, 20.0];
+const ZOOM_SPEEDS: [f64; 5] = [1.0, 2.0, 3.0, 5.0, 8.0];
 const BOX_SELECT: [(&str, &str); 2] = [("Touching", "overlap"), ("Inside", "contain")];
 
 /// The call that sets a key to a value.
@@ -159,6 +160,16 @@ fn body(ui: &mut Ui, cx: &mut Cx<'_>, layout: &mut LayoutPreference, draft: &mut
     row_of_values(ui, cx, "Angle step", "snap.angle_step", &numbers(&ANGLE_STEPS, " deg"));
     row_of_values(ui, cx, "Arrow keys move by", "input.nudge_step", &numbers(&NUDGE_STEPS, ""));
     row_of_values(ui, cx, "Box select takes what is", "input.box_select", &strings(&BOX_SELECT));
+    section_label(ui, &pal, "Zoom & trackpad");
+    row_of_values(ui, cx, "Zoom speed", "input.zoom_speed", &numbers(&ZOOM_SPEEDS, "x"));
+    switches(
+        ui,
+        cx,
+        &[
+            ("Scroll zooms (Figma)", "input.wheel_zooms", false),
+            ("Invert zoom", "input.invert_zoom", false),
+        ],
+    );
     section_label(ui, &pal, "Arrows and frames");
     switches(
         ui,

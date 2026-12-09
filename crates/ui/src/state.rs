@@ -575,6 +575,8 @@ pub struct UiState {
     pub collab_open: bool,
     /// The colour popover, when open.
     pub color_popover: Option<ColorTarget>,
+    /// The bottom-bar zoom & trackpad speed popover is open.
+    pub zoom_popover_open: bool,
     /// The colours last picked in the colour popover.
     pub last_picked: LastPicked,
     /// Pick mode of the eyedropper, when it is on (`eyedropper.rs`).
@@ -704,6 +706,7 @@ impl UiState {
             || self.about_open
             || self.collab_open
             || self.color_popover.is_some()
+            || self.zoom_popover_open
             || self.eyedropper.is_some()
             || self.font_picker_open
             || self.ribbon_menu.is_some()
@@ -766,6 +769,7 @@ impl UiState {
         self.about_open = false;
         self.collab_open = false;
         self.color_popover = None;
+        self.zoom_popover_open = false;
         self.eyedropper = None;
         self.font_picker_open = false;
         self.ribbon_menu = None;
