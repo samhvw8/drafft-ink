@@ -35,9 +35,14 @@ pub use page::{show_error_page, webgpu_available};
 use crate::events::{ClipboardContent, ShellEvent};
 use crate::host::HostSink;
 
+pub(crate) fn detect_os() -> egui::os::OperatingSystem {
+    dom::detect_os()
+}
+
 /// Listeners and elements that live as long as the app. Dropping the host removes every listener it
 /// registered and the hidden textarea.
 pub(crate) struct WebHost {
+    os: egui::os::OperatingSystem,
     text_agent: text_agent::TextAgent,
     clipboard: clipboard::Clipboard,
     /// Held so they are removed on drop.
@@ -48,7 +53,8 @@ impl WebHost {
     /// Prepare the canvas and register every listener. Call once, after the window exists.
     pub(crate) fn install(canvas: &HtmlCanvasElement, sink: HostSink) -> Result<Self, String> {
         prepare_canvas(canvas)?;
-        let is_mac = dom::detect_mac();
+        let os = dom::detect_os();
+        let is_mac = os.is_mac();
         let text_agent = text_agent::TextAgent::attach(canvas, sink.clone(), is_mac)?;
         let core = text_agent.core();
         let clipboard = clipboard::Clipboard::install(sink.clone(), core.textarea.clone())?;
@@ -57,7 +63,11 @@ impl WebHost {
         listeners.extend(files::install(canvas, &sink)?);
         listeners.extend(canvas_listeners(canvas, is_mac)?);
         listeners.extend(page_listeners(&sink)?);
-        Ok(Self { text_agent, clipboard, _listeners: listeners })
+        Ok(Self { os, text_agent, clipboard, _listeners: listeners })
+    }
+
+    pub(crate) fn os(&self) -> egui::os::OperatingSystem {
+        self.os
     }
 
     /// Put text, a PNG image and/or the app payload on the system clipboard (async Clipboard API;

@@ -228,3 +228,45 @@ fn mod_backspace_clears_the_canvas_including_locked_elements_in_one_undo_step() 
     rig.session.undo_steps(1).unwrap();
     assert_eq!(rig.session.store().len(), 2);
 }
+
+#[test]
+fn cmd_a_then_backspace_deletes_all_on_mac_and_ctrl_a_does_not() {
+    use drafftink_engine::testing::add_rect;
+    use drafftink_scene::SceneRead;
+
+    let mut rig = Rig::new();
+    rig.ctx.set_os(egui::os::OperatingSystem::Mac);
+    add_rect(&mut rig.session, 0.0, 0.0, 30.0, 30.0).unwrap();
+    add_rect(&mut rig.session, 50.0, 0.0, 30.0, 30.0).unwrap();
+    rig.frame(vec![]);
+
+    // On macOS, Ctrl+A does not set `command` or `mac_cmd`, so it must not select all.
+    let ctrl_only = Modifiers { ctrl: true, ..Modifiers::NONE };
+    let (res, _) = rig.frame(vec![key(Key::A, ctrl_only)]);
+    assert!(res.report.ran.is_empty());
+    assert!(rig.session.selection().is_empty());
+
+    // Cmd+A selects all unlocked elements, then Backspace deletes them.
+    let cmd_only = Modifiers { mac_cmd: true, command: true, ..Modifiers::NONE };
+    let (res, _) = rig.frame(vec![key(Key::A, cmd_only)]);
+    let ids: Vec<&str> = res.report.ran.iter().map(|e| e.call.id.as_str()).collect();
+    assert_eq!(ids, ["selection.all"]);
+    assert_eq!(rig.session.selection().len(), 2);
+
+    let (res, _) = rig.frame(vec![key(Key::Backspace, Modifiers::NONE)]);
+    let ids: Vec<&str> = res.report.ran.iter().map(|e| e.call.id.as_str()).collect();
+    assert_eq!(ids, ["element.delete"]);
+    assert_eq!(rig.session.store().len(), 0);
+
+    // Non-Mac uses Ctrl+A (`ctrl` + `command`).
+    let mut nix = Rig::new();
+    nix.ctx.set_os(egui::os::OperatingSystem::Nix);
+    add_rect(&mut nix.session, 0.0, 0.0, 30.0, 30.0).unwrap();
+    add_rect(&mut nix.session, 50.0, 0.0, 30.0, 30.0).unwrap();
+    nix.frame(vec![]);
+    let ctrl_cmd = Modifiers { ctrl: true, command: true, ..Modifiers::NONE };
+    let (res, _) = nix.frame(vec![key(Key::A, ctrl_cmd), key(Key::Backspace, Modifiers::NONE)]);
+    let ids: Vec<&str> = res.report.ran.iter().map(|e| e.call.id.as_str()).collect();
+    assert_eq!(ids, ["selection.all", "element.delete"]);
+    assert_eq!(nix.session.store().len(), 0);
+}

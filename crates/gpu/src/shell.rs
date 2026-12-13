@@ -193,6 +193,18 @@ impl Platform {
         #[cfg(not(target_arch = "wasm32"))]
         let _ = rect; // native: egui-winit toggles the IME from `PlatformOutput::ime`
     }
+
+    fn os(&self) -> egui::os::OperatingSystem {
+        #[cfg(target_arch = "wasm32")]
+        {
+            self.host.as_ref().map_or_else(crate::web::detect_os, crate::web::WebHost::os)
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let _ = self;
+            egui::os::OperatingSystem::from_target_os()
+        }
+    }
 }
 
 /// The text of the last clipboard write, with its private payload, so that a paste of our own
@@ -300,8 +312,35 @@ pub fn run<A: ShellApp>(app: A, options: Options) -> Result<(), ShellError> {
     }
 }
 
-fn modifiers_from(state: winit::keyboard::ModifiersState) -> egui::Modifiers {
-    let mac = cfg!(target_os = "macos");
+#[cfg(any(target_arch = "wasm32", test))]
+pub(crate) fn os_from_browser(platform: &str, user_agent: &str) -> egui::os::OperatingSystem {
+    use egui::os::OperatingSystem;
+    if !user_agent.is_empty() {
+        let guessed = OperatingSystem::from_user_agent(user_agent);
+        if guessed != OperatingSystem::Unknown {
+            return guessed;
+        }
+        if ["iPhone", "iPad", "iPod"].iter().any(|needle| user_agent.contains(needle)) {
+            return OperatingSystem::IOS;
+        }
+    }
+    let p = platform.to_ascii_lowercase();
+    if p.starts_with("iphone") || p.starts_with("ipad") || p.starts_with("ipod") {
+        OperatingSystem::IOS
+    } else if p.starts_with("mac") {
+        OperatingSystem::Mac
+    } else if p.starts_with("win") {
+        OperatingSystem::Windows
+    } else if p.contains("android") {
+        OperatingSystem::Android
+    } else if p.contains("linux") || p.contains("x11") || p.contains("bsd") {
+        OperatingSystem::Nix
+    } else {
+        OperatingSystem::Unknown
+    }
+}
+
+fn modifiers_from(state: winit::keyboard::ModifiersState, mac: bool) -> egui::Modifiers {
     egui::Modifiers {
         alt: state.alt_key(),
         ctrl: state.control_key(),
@@ -812,6 +851,7 @@ impl<A: ShellApp> Shell<A> {
         let Some(window) = self.window.clone() else { return Ok(()) };
         log::info!("renderer: {}", backend.describe());
         let ctx = egui::Context::default();
+        ctx.set_os(self.platform.os());
         // egui's own repaint requests (animation, tooltip delay, `request_repaint_after`). The callback may
         // run on any thread, so it goes through the event loop.
         let proxy = self.proxy.clone();
@@ -1197,7 +1237,9 @@ impl<A: ShellApp> ApplicationHandler<UserEvent> for Shell<A> {
         match &event {
             WindowEvent::CloseRequested => return event_loop.exit(),
             WindowEvent::RedrawRequested => return self.redraw(event_loop),
-            WindowEvent::ModifiersChanged(m) => self.modifiers = modifiers_from(m.state()),
+            WindowEvent::ModifiersChanged(m) => {
+                self.modifiers = modifiers_from(m.state(), self.platform.os().is_mac());
+            }
             WindowEvent::Occluded(occluded) => self.set_visible(!occluded),
             WindowEvent::Focused(focused) => {
                 // On the web the hidden textarea takes focus from the canvas while the user types. The
@@ -1276,5 +1318,57 @@ async fn init_backend(
     {
         let _ = (window, display, size);
         Err(GpuError::NoAdapter("this build has no WebGPU renderer".into()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use egui::os::OperatingSystem;
+    use winit::keyboard::ModifiersState;
+
+    use super::{modifiers_from, os_from_browser};
+
+    #[test]
+    fn os_from_browser_detects_apple_and_other_platforms() {
+        assert_eq!(
+            os_from_browser("", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"),
+            OperatingSystem::Mac
+        );
+        assert_eq!(
+            os_from_browser("", "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)"),
+            OperatingSystem::IOS
+        );
+        assert_eq!(
+            os_from_browser("", "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0)"),
+            OperatingSystem::IOS
+        );
+        // Desktop-mode iPad reports a Macintosh UA with a MacIntel platform.
+        assert_eq!(
+            os_from_browser("MacIntel", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"),
+            OperatingSystem::Mac
+        );
+        // Stripped UA falls back to navigator.platform.
+        assert_eq!(os_from_browser("MacIntel", ""), OperatingSystem::Mac);
+        assert_eq!(os_from_browser("iPad", ""), OperatingSystem::IOS);
+        assert_eq!(os_from_browser("Win32", ""), OperatingSystem::Windows);
+        assert_eq!(os_from_browser("Linux armv8l", "Mozilla/5.0 (Android 14)"), OperatingSystem::Android);
+        assert_eq!(os_from_browser("", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"), OperatingSystem::Windows);
+        assert_eq!(os_from_browser("", "Mozilla/5.0 (X11; Linux x86_64)"), OperatingSystem::Nix);
+        assert_eq!(os_from_browser("", ""), OperatingSystem::Unknown);
+    }
+
+    #[test]
+    fn modifiers_from_uses_super_on_mac_and_ctrl_elsewhere() {
+        let super_only = modifiers_from(ModifiersState::SUPER, true);
+        assert!(super_only.command && super_only.mac_cmd && !super_only.ctrl);
+
+        let ctrl_on_mac = modifiers_from(ModifiersState::CONTROL, true);
+        assert!(ctrl_on_mac.ctrl && !ctrl_on_mac.command && !ctrl_on_mac.mac_cmd);
+
+        let ctrl_on_linux = modifiers_from(ModifiersState::CONTROL, false);
+        assert!(ctrl_on_linux.ctrl && ctrl_on_linux.command && !ctrl_on_linux.mac_cmd);
+
+        let super_on_linux = modifiers_from(ModifiersState::SUPER, false);
+        assert!(!super_on_linux.command && !super_on_linux.mac_cmd);
     }
 }

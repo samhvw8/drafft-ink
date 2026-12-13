@@ -98,11 +98,13 @@ pub(super) fn is_active(element: &web_sys::Element) -> bool {
     document().ok().and_then(|d| d.active_element()).is_some_and(|active| active == *element)
 }
 
-/// Apple platforms (macOS, iOS, iPadOS) use Cmd for shortcuts.
-pub(super) fn detect_mac() -> bool {
-    let Ok(window) = window() else { return false };
-    let agent = window.navigator().user_agent().unwrap_or_default();
-    ["Mac", "iPhone", "iPad", "iPod"].iter().any(|needle| agent.contains(needle))
+/// Operating system detected from the browser's `navigator.platform` and `navigator.userAgent`.
+pub(super) fn detect_os() -> egui::os::OperatingSystem {
+    let Ok(window) = window() else { return egui::os::OperatingSystem::Unknown };
+    let navigator = window.navigator();
+    let platform = navigator.platform().unwrap_or_default();
+    let agent = navigator.user_agent().unwrap_or_default();
+    crate::shell::os_from_browser(&platform, &agent)
 }
 
 /// egui modifiers from the four DOM modifier flags. `command` is Cmd on Apple platforms, Ctrl elsewhere,
