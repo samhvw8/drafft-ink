@@ -203,3 +203,28 @@ fn a_closed_debug_panel_costs_nothing_and_an_open_one_says_what_it_cost() {
     let (shut, _) = rig.frame(vec![]);
     assert_eq!(shut.debug, drafftink_ui::DebugCost::default());
 }
+
+#[test]
+fn mod_backspace_clears_the_canvas_including_locked_elements_in_one_undo_step() {
+    use drafftink_engine::testing::{add_rect, select};
+    use drafftink_scene::SceneRead;
+    let mut rig = Rig::new();
+    rig.ctx.set_os(egui::os::OperatingSystem::Mac);
+    let a = add_rect(&mut rig.session, 0.0, 0.0, 30.0, 30.0).unwrap();
+    let b = add_rect(&mut rig.session, 50.0, 0.0, 30.0, 30.0).unwrap();
+    rig.session.execute("element.lock", json!({"ids": [a.as_str()], "locked": true})).unwrap();
+    select(&mut rig.session, std::slice::from_ref(&b));
+    rig.session.tab_mut().doc.clear_history();
+    rig.frame(vec![]);
+
+    let cmd_key = Modifiers { mac_cmd: true, command: true, ..Modifiers::NONE };
+    let (res, _) = rig.frame(vec![key(Key::Backspace, cmd_key)]);
+    let ids: Vec<&str> = res.report.ran.iter().map(|e| e.call.id.as_str()).collect();
+    assert_eq!(ids, ["doc.clear"]);
+    assert_eq!(rig.session.store().len(), 0);
+    assert!(rig.session.selection().is_empty());
+    assert_eq!(rig.session.tab().doc.undo_depth(), 1);
+
+    rig.session.undo_steps(1).unwrap();
+    assert_eq!(rig.session.store().len(), 2);
+}

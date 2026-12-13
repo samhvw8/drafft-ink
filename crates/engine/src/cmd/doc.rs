@@ -68,7 +68,7 @@ const PORTS: Facts = Facts {
 const SAVE_KEYS: &[Binding] = &[Binding::new(&["Mod+S"], Scope::Always)];
 const EXPORT_KEYS: &[Binding] =
     &[Binding::new(&["Mod+E"], Scope::Canvas).with_args(r#"{"format":"png"}"#).titled("Export as PNG")];
-const CLEAR_KEYS: &[Binding] = &[Binding::new(&["Mod+Delete"], Scope::Canvas)];
+const CLEAR_KEYS: &[Binding] = &[Binding::new(&["Mod+Delete", "Mod+Backspace"], Scope::Canvas)];
 
 fn save_loaded(s: &crate::Session) -> Result<(), crate::Refusal> {
     super::collab::require_loaded(s, "doc.save")

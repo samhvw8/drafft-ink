@@ -510,3 +510,43 @@ fn esc_leaves_the_eyedropper_before_it_runs_anything_else() {
     st.apply_verb(Verb::CloseOverlays, &mut Vec::new());
     assert!(st.eyedropper().is_none());
 }
+
+#[test]
+fn mod_backspace_and_mod_delete_clear_the_canvas_on_both_platforms_and_not_during_text_edit() {
+    for mac in [false, true] {
+        let mut m = model(mac);
+        let mut st = UiState::new();
+        let mod_key = if mac {
+            Modifiers { mac_cmd: true, command: true, ..Modifiers::NONE }
+        } else {
+            Modifiers { ctrl: true, command: true, ..Modifiers::NONE }
+        };
+        for key in [Key::Delete, Key::Backspace] {
+            let a = one(&m, &st, press(key, Some(key), mod_key))
+                .unwrap_or_else(|| panic!("{key:?} with Mod should resolve to doc.clear (mac={mac})"));
+            assert_eq!(call(&a), ("doc.clear", &json!({}), Origin::Shortcut));
+        }
+        // Not while editing text, while a modal dialog is open, or while an egui text field has focus.
+        m.text_editing = true;
+        for key in [Key::Delete, Key::Backspace] {
+            assert_eq!(one(&m, &st, press(key, Some(key), mod_key)), None, "mac={mac} {key:?}");
+        }
+        m.text_editing = false;
+        st.shortcuts_open = true;
+        for key in [Key::Delete, Key::Backspace] {
+            assert_eq!(one(&m, &st, press(key, Some(key), mod_key)), None, "mac={mac} {key:?}");
+        }
+        st.shortcuts_open = false;
+        let out = resolve_keys(
+            &[press(Key::Backspace, Some(Key::Backspace), mod_key), press(Key::Delete, Some(Key::Delete), mod_key)],
+            &KeyContext {
+                model: &m,
+                state: &st,
+                egui_wants_keyboard: true,
+                pointer: Pointer::default(),
+                host_clipboard: false,
+            },
+        );
+        assert!(out.is_empty());
+    }
+}

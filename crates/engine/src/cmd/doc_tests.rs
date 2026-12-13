@@ -1515,7 +1515,7 @@ fn clear_deletes_everything_locked_ones_too_and_undoes_in_one_step() {
 #[test]
 fn clear_has_its_key_and_is_refused_in_view_only_mode() {
     let (mut s, _f) = drawn(1);
-    assert_eq!(s.spec("doc.clear").unwrap().shortcuts[0].keys, ["Mod+Delete"]);
+    assert_eq!(s.spec("doc.clear").unwrap().shortcuts[0].keys, ["Mod+Delete", "Mod+Backspace"]);
     s.view_only = true;
     assert_eq!(refuse(&mut s, "doc.clear", json!({})).code, "view_only");
 }

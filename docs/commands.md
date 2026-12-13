@@ -382,7 +382,7 @@ A document is the content of a tab. "Dirty" means the document revision differs 
 | `doc.rename` | Rename document | Undoable | none | NEW (A:2726 sets the name on save) |
 | `doc.set_background` | Set background colour | Undoable | none | A:3237, U:1007; FIX (was not saved or exported) |
 | `doc.export` | Export | NoUndo | `Mod+E` (png, selection or all) | A:4870, 3691; X:actionExport |
-| `doc.clear` | Clear document | Undoable | `Mod+Delete` | A:2841; X:actionClearCanvas |
+| `doc.clear` | Clear document | Undoable | `Mod+Delete`, `Mod+Backspace` | A:2841; X:actionClearCanvas |
 | `doc.show_intro` | Show intro document | NoUndo | none | A:2855 |
 | `doc.autosave` | Autosave now | NoUndo | none (timer) | A:2564-2576; FIX |
 | `doc.list` | List saved documents | NoUndo, read-only | none | A:2710, 2718 |
@@ -1255,7 +1255,7 @@ One keymap for every platform. `Mod` is Cmd on macOS and Ctrl elsewhere. Binding
 | `Alt+M` | `settings.toggle` key=view.minimap | canvas | NEW |
 | `Mod+S` | `doc.save` | always | A:4784 |
 | `Mod+E` | `doc.export` format=png | canvas | A:4870 |
-| `Mod+Delete` | `doc.clear` | canvas | NEW |
+| `Mod+Delete`, `Mod+Backspace` | `doc.clear` | canvas | NEW |
 | `Mod+O` | UI verb `ui.open_file` | always | A:4790 |
 | `Mod+Shift+S` | UI verb `ui.save_as` | always | NEW |
 | `Mod+/`, `Mod+Shift+P` | UI verb `ui.open_palette` | always | NEW |
@@ -1588,7 +1588,7 @@ These are deliberate; each fixes an inventory finding. Reviewers should expect t
 | `Alt+Arrow` flowchart navigate | `selection.navigate` |
 | Arrow, `Shift+Arrow` nudge | `element.nudge` |
 | `Delete`, `Backspace` | `element.delete` |
-| `Mod+Delete` clear canvas | `doc.clear` |
+| `Mod+Delete`, `Mod+Backspace` clear canvas | `doc.clear` |
 | `Mod+X`, `Mod+C`, `Mod+V`, `Mod+Shift+V` | `clipboard.cut/copy/paste` |
 | `Mod+A` | `selection.all` |
 | `Shift+click`, `Mod+click`, `Mod+drag` | `selection.select_at` mode and deep; `selection.select_region` |
